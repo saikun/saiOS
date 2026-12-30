@@ -27,8 +27,18 @@ FAT32 の起動パーティションに、`rpi3_sd/` の中身すべてと `buil
 
 ## QEMU
 
-`run_qemu.bat` を実行する。終了は Ctrl+A のあとに X。
+`run_qemu.bat` を実行する。終了は Ctrl+C。`バッチ ジョブを終了しますか (Y/N)?` と出たら `Y` を入力する。
 QEMU は、PATH、`C:\msys64\ucrt64\bin`、`C:\Program Files\qemu` の順に探す。
+
+### RPi3 用カーネルを QEMU で試す
+
+実機に送る前の確認用。`raspi2b` は、周辺回路のアドレスが RPi3 と同じ。`.img` ではなく `.elf` を指定する。
+
+```
+qemu-system-arm -M raspi2b -display none -monitor none -serial stdio -kernel build\rpi3\kernel7.elf
+```
+
+ファームウェアが動かず UART の FIFO が無効なので、文字を続けて送ると一部が失われる。最終確認は実機で行う。
 
 ## ファイアウォール（PCごとに最初の1回）
 

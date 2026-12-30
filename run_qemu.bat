@@ -16,5 +16,6 @@ exit /b 1
 
 :run
 
-echo Press Ctrl+A, then X to quit QEMU.
-"%QEMU%" -M versatilepb -nographic -no-reboot -kernel build\qemu\kernel.bin
+rem Without the QEMU monitor on this console, Ctrl+C quits QEMU directly
+echo Press Ctrl+C to quit QEMU.
+"%QEMU%" -M versatilepb -display none -monitor none -serial stdio -no-reboot -kernel build\qemu\kernel.bin

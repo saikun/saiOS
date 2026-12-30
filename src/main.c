@@ -1,13 +1,7 @@
 #include "uart.h"
 #include "console.h"
 #include "irq.h"
-
-// Simple delay function
-void delay(volatile unsigned int count) {
-    while(count--) {
-        __asm__ volatile("nop");
-    }
-}
+#include "timer.h"
 
 // Print everything typed since the last call
 static void show_input() {
@@ -24,7 +18,7 @@ static void show_input() {
 
 void main(unsigned int boot_mode) {
     unsigned int cpsr;
-    unsigned int counter = 0;
+    unsigned int counter = 0;   // Last tick count printed
 
     irq_init();
     uart_init(); // Initialize UART and its receive interrupt
@@ -37,20 +31,21 @@ void main(unsigned int boot_mode) {
     print_hex(cpsr & 0x1F);
     uart_puts("\n");
 
+    timer_init(1000000);        // One interrupt per second
     irq_enable_cpu();
 
     while(1) {
-        // Print fixed string + incrementing counter
-        uart_puts("Hello saiOS! Counter: ");
-        print_dec(counter);
-        uart_puts("\n");
-        
-        counter++;
-        
-        // The CPU is busy here, but typed characters are still received
-        // because the UART interrupts this loop
-        delay(5000000);
+        unsigned int now = timer_ticks();
 
+        // The timer interrupt only counts. Printing is slow, so it is done here
+        if (now != counter) {
+            counter = now;
+            uart_puts("Hello saiOS! Counter: ");
+            print_dec(counter);
+            uart_puts("\n");
+        }
+
+        // No need to wait for the next second: this loop is never blocked
         show_input();
     }
 }
