@@ -7,7 +7,8 @@
 - Python 3.10（ネットワークブート用。追加パッケージは不要）
 - Tera Term と USB シリアルアダプタ（FTDI）
 - Raspberry Pi 3 Model B+（有線LANで、PCと同じネットワークに接続）
-- QEMU は未導入。使う場合: `winget install --id SoftwareFreedomConservancy.QEMU`
+- QEMU 11.2.0（MSYS2 の UCRT64）: `pacman -S mingw-w64-ucrt-x86_64-qemu mingw-w64-ucrt-x86_64-ncurses`
+  - `ncurses` がないと `libncursesw6.dll` が見つからず、QEMU は何も表示せずに終了する。
 
 ## 普段の流れ（RPi3）
 
@@ -24,9 +25,10 @@ PC側のアドレスは自動で選ばれる。違うものが選ばれたら `r
 
 FAT32 の起動パーティションに、`rpi3_sd/` の中身すべてと `build/rpi3/kernel7.img` をコピーする。
 
-## QEMU（未実行）
+## QEMU
 
 `run_qemu.bat` を実行する。終了は Ctrl+A のあとに X。
+QEMU は、PATH、`C:\msys64\ucrt64\bin`、`C:\Program Files\qemu` の順に探す。
 
 ## ファイアウォール（PCごとに最初の1回）
 

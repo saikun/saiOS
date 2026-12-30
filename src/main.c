@@ -1,36 +1,6 @@
 #include "uart.h"
-
-// Helper function to print a string
-void uart_puts(const char *str) {
-    while (*str) {
-        if (*str == '\n') {
-            uart_putc('\r'); // Add carriage return to prevent formatting issues
-        }
-        uart_putc(*str++);
-    }
-}
-
-// Helper function to print a decimal number
-void print_dec(unsigned int val) {
-    char buf[12];
-    int i = 0;
-    
-    if (val == 0) {
-        uart_putc('0');
-        return;
-    }
-    
-    // Convert to string (reverse order)
-    while (val > 0) {
-        buf[i++] = (val % 10) + '0';
-        val /= 10;
-    }
-    
-    // Print in correct order
-    while (i > 0) {
-        uart_putc(buf[--i]);
-    }
-}
+#include "console.h"
+#include "irq.h"
 
 // Simple delay function
 void delay(volatile unsigned int count) {
@@ -39,10 +9,35 @@ void delay(volatile unsigned int count) {
     }
 }
 
-void main() {
-    uart_init(); // Initialize UART
+// Print everything typed since the last call
+static void show_input() {
+    char c;
 
+    if (!uart_try_getc(&c)) return;
+
+    uart_puts("Received: ");
+    do {
+        uart_putc(c);
+    } while (uart_try_getc(&c));
+    uart_puts("\n");
+}
+
+void main(unsigned int boot_mode) {
+    unsigned int cpsr;
     unsigned int counter = 0;
+
+    irq_init();
+    uart_init(); // Initialize UART and its receive interrupt
+
+    // 0x1a = HYP, 0x13 = SVC
+    __asm__ volatile("mrs %0, cpsr" : "=r"(cpsr));
+    uart_puts("\nCPU mode at boot: ");
+    print_hex(boot_mode);
+    uart_puts(", now: ");
+    print_hex(cpsr & 0x1F);
+    uart_puts("\n");
+
+    irq_enable_cpu();
 
     while(1) {
         // Print fixed string + incrementing counter
@@ -52,7 +47,10 @@ void main() {
         
         counter++;
         
-        // Simple wait to prevent spamming output
+        // The CPU is busy here, but typed characters are still received
+        // because the UART interrupts this loop
         delay(5000000);
+
+        show_input();
     }
-}
+}

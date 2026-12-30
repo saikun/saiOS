@@ -18,7 +18,7 @@ Raspberry Pi 3 Model B+ と QEMU で動く、32bit ARM のベアメタル自作O
 | `linker/` | リンカスクリプト（`qemu.ld`, `rpi3.ld`） |
 | `build.bat` | 両ターゲットをビルド |
 | `run_netboot.bat`, `tools/netboot.py` | RPi3 のネットワークブート用サーバー（ProxyDHCP + TFTP） |
-| `run_qemu.bat` | QEMU で起動（未実行） |
+| `run_qemu.bat` | QEMU で起動 |
 | `rpi3_sd/` | RPi3 に渡すファームウェアと `config.txt`。ビルド成果物ではない |
 | `build/` | ビルド成果物。Git 管理外 |
 
@@ -31,20 +31,26 @@ Raspberry Pi 3 Model B+ と QEMU で動く、32bit ARM のベアメタル自作O
 | マクロ | `TARGET_QEMU` | `TARGET_RPI3` |
 | ロードアドレス | `0x10000` | `0x8000` |
 | UART（PL011） | `0x101f1000` | `0x3F201000` |
+| 割り込みコントローラ | PL190 VIC（`intc_pl190.c`） | BCM2837（`intc_bcm2837.c`） |
+| UART の割り込み番号 | 12 | 57 |
+| 例外ベクタ | アドレス 0 にコピー | `VBAR` で指定 |
 | 出力 | `build/qemu/kernel.bin` | `build/rpi3/kernel7.img` |
 
-機種依存のコードは `#ifdef TARGET_RPI3` で分け、**両方のビルドを通す**こと。
+機種依存のアドレスと番号は `src/platform.h` に置く。小さな違いは `#ifdef TARGET_RPI3` で分け、
+割り込みコントローラのように実装が大きく違うものは、共通のヘッダー（`intc.h`）と機種別の `.c` に分ける。
+**両方のビルドを通す**こと。
 
 ## 実装時の注意
 
 - 標準ライブラリはリンクしていない。`printf` や `memcpy` などは自作が必要。`libgcc` もリンクしていないので、
   除算などでリンクエラーになることがある。
-- `boot.s` は `.bss` をゼロクリアしていない。初期値なしのグローバル変数を使う前に、クリア処理を追加する。
-- スタックは `0x8000` から下に伸びる。MMU、キャッシュ、割り込み、例外ベクタは未設定。
+- SVC モードのスタックは `0x8000`、IRQ モードのスタックは `0x4000` から下に伸びる。MMU とキャッシュは未設定。
+- 割り込みハンドラは IRQ 禁止のまま動く（多重割り込みなし）。`irq_register()` で登録し、処理は短くする。
+- IRQ 以外の例外は、種類とアドレスを UART に表示して停止する（`exception_fatal()`）。
 - RPi3 ではコア0だけが動き、残りは `hang` で停止する。
 - `src/` にファイルを追加したら、`build.bat` の両ターゲットにコンパイル行とリンク対象を追加する。
 - `build.bat` はエラーが起きても `Build completed successfully!` と表示する。**途中のエラー出力を必ず確認する。**
-- `uart_init()` は空で、RPi3 の UART 設定はファームウェア任せ。`rpi3_sd/` の `dtb`、`overlays/`、
+- `uart_init()` は、RPi3 では受信割り込みだけを設定する。通信速度などの設定はファームウェア任せ。`rpi3_sd/` の `dtb`、`overlays/`、
   `fixup.dat`、`config.txt` を減らすと、UART に何も出なくなるおそれがある。
 
 ## 進め方
