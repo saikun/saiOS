@@ -6,3 +6,6 @@
 
 # Python cache
 __pycache__/
+
+# Personal notes, never commit
+/docs/private/
