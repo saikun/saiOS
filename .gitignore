@@ -3,3 +3,6 @@
 
 # Kernel image copied next to the firmware for the SD card
 /rpi3_sd/kernel7.img
+
+# Python cache
+__pycache__/
