@@ -1,7 +1,9 @@
 #include "shell.h"
 #include "console.h"
 #include "demo.h"
+#include "fs.h"
 #include "memdemo.h"
+#include "str.h"
 #include "task.h"
 #include "timer.h"
 #include "uart.h"
@@ -9,7 +11,7 @@
 // A minimal shell: read one line, split it into words, run the command.
 
 #define LINE_SIZE 64            // Including the terminating '\0'
-#define ARGS_MAX  8
+#define ARGS_MAX  16
 
 struct command {
     const char *name;
@@ -51,6 +53,82 @@ static void cmd_fault(int argc, char **argv) {
     memdemo_fault();
 }
 
+static void print_fs_error(enum fs_result result) {
+    switch (result) {
+    case FS_OK:             break;
+    case FS_NOT_FOUND:      uart_puts("File not found\n"); break;
+    case FS_BAD_NAME:       uart_puts("The file name is too long\n"); break;
+    case FS_TOO_MANY_FILES: uart_puts("Too many files\n"); break;
+    case FS_DISK_FULL:      uart_puts("Not enough free blocks\n"); break;
+    }
+}
+
+// Join the words after the file name into one line of text. It always fits,
+// because the words come from a line of at most LINE_SIZE - 1 characters.
+static unsigned int join_text(int argc, char **argv, char *text) {
+    unsigned int len = 0;
+    int i;
+
+    for (i = 2; i < argc; i++) {
+        const char *word = argv[i];
+
+        while (*word) text[len++] = *word++;
+        text[len++] = (i < argc - 1) ? ' ' : '\n';
+    }
+    return len;                 // 0 if there was no text: an empty file
+}
+
+static void cmd_ls(int argc, char **argv) {
+    fs_list();
+}
+
+static void cmd_write(int argc, char **argv) {
+    char text[LINE_SIZE];
+
+    if (argc < 2) {
+        uart_puts("Usage: write FILE TEXT\n");
+        return;
+    }
+    print_fs_error(fs_write(argv[1], text, join_text(argc, argv, text)));
+}
+
+static void cmd_append(int argc, char **argv) {
+    char text[LINE_SIZE];
+
+    if (argc < 3) {
+        uart_puts("Usage: append FILE TEXT\n");
+        return;
+    }
+    print_fs_error(fs_append(argv[1], text, join_text(argc, argv, text)));
+}
+
+static void cmd_cat(int argc, char **argv) {
+    char buf[33];               // 32 bytes at a time, and '\0'
+    unsigned int offset = 0;
+
+    if (argc != 2) {
+        uart_puts("Usage: cat FILE\n");
+        return;
+    }
+    while (1) {
+        int count = fs_read(argv[1], offset, buf, sizeof(buf) - 1);
+
+        if (count < 0) print_fs_error(FS_NOT_FOUND);
+        if (count <= 0) return;
+        buf[count] = '\0';
+        uart_puts(buf);
+        offset += count;
+    }
+}
+
+static void cmd_rm(int argc, char **argv) {
+    if (argc != 2) {
+        uart_puts("Usage: rm FILE\n");
+        return;
+    }
+    print_fs_error(fs_remove(argv[1]));
+}
+
 // To add a command, write a function and add one line here
 static const struct command commands[] = {
     { "help",   "Show this list",             cmd_help },
@@ -58,6 +136,11 @@ static const struct command commands[] = {
     { "uptime", "Show seconds since startup", cmd_uptime },
     { "clear",  "Clear the screen",           cmd_clear },
     { "demo",   "Run two tasks. Type demo for the list", cmd_demo },
+    { "ls",     "List the files and their blocks", cmd_ls },
+    { "write",  "write FILE TEXT: create or replace a file", cmd_write },
+    { "append", "append FILE TEXT: add a line to a file", cmd_append },
+    { "cat",    "cat FILE: show the contents", cmd_cat },
+    { "rm",     "rm FILE: delete a file",      cmd_rm },
     { "mem",    "Allocate and free 4 KB pages", cmd_mem },
     { "mmu",    "Map one address to two pages in turn", cmd_mmu },
     { "fault",  "Read an unmapped address (stops saiOS)", cmd_fault },
@@ -74,14 +157,6 @@ static void cmd_help(int argc, char **argv) {
         uart_puts(commands[i].help);
         uart_puts("\n");
     }
-}
-
-static int str_equal(const char *a, const char *b) {
-    while (*a && *a == *b) {
-        a++;
-        b++;
-    }
-    return *a == *b;            // Equal only if both strings ended
 }
 
 static void cmd_demo(int argc, char **argv) {

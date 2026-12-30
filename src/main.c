@@ -1,5 +1,6 @@
 #include "uart.h"
 #include "console.h"
+#include "fs.h"
 #include "irq.h"
 #include "mmu.h"
 #include "page.h"
@@ -11,6 +12,7 @@ void main(unsigned int boot_mode) {
 
     page_init();
     mmu_init();
+    fs_init();
     irq_init();
     uart_init(); // Initialize UART and its receive interrupt
 
