@@ -1,4 +1,4 @@
-/* linker_qemu.ld */
+/* linker/qemu.ld */
 ENTRY(_start)
 SECTIONS
 {

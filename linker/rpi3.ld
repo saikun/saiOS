@@ -1,4 +1,4 @@
-/* linker_rpi3.ld */
+/* linker/rpi3.ld */
 ENTRY(_start)
 SECTIONS
 {
