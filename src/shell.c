@@ -44,7 +44,7 @@ static const struct command commands[] = {
     { "echo",   "Print the arguments",        cmd_echo },
     { "uptime", "Show seconds since startup", cmd_uptime },
     { "clear",  "Clear the screen",           cmd_clear },
-    { "demo",   "Run two tasks: demo coop, demo hog, demo preempt", cmd_demo },
+    { "demo",   "Run two tasks. Type demo for the list", cmd_demo },
 };
 
 #define COMMAND_COUNT (sizeof(commands) / sizeof(commands[0]))
@@ -69,22 +69,35 @@ static int str_equal(const char *a, const char *b) {
 }
 
 static void cmd_demo(int argc, char **argv) {
-    enum demo_mode mode;
+    static const struct {
+        const char *name;
+        const char *help;
+        enum demo_mode mode;
+    } demos[] = {
+        { "coop",    "A and B both yield after each letter",       DEMO_COOP },
+        { "hog",     "B never yields",                             DEMO_HOG },
+        { "preempt", "Nobody yields, the timer switches tasks",    DEMO_PREEMPT },
+        { "race",    "A and B add to one counter, no protection",  DEMO_RACE },
+        { "lock",    "The same as race, but with a lock",          DEMO_LOCK },
+    };
+    unsigned int i;
 
-    if (argc == 2 && str_equal(argv[1], "coop")) {
-        mode = DEMO_COOP;
-    } else if (argc == 2 && str_equal(argv[1], "hog")) {
-        mode = DEMO_HOG;
-    } else if (argc == 2 && str_equal(argv[1], "preempt")) {
-        mode = DEMO_PREEMPT;
-    } else {
-        uart_puts("demo coop:    A and B both yield after each letter\n");
-        uart_puts("demo hog:     B never yields\n");
-        uart_puts("demo preempt: nobody yields, the timer switches tasks\n");
-        return;
+    for (i = 0; i < sizeof(demos) / sizeof(demos[0]); i++) {
+        if (argc == 2 && str_equal(argv[1], demos[i].name)) {
+            if (!demo_start(demos[i].mode)) {
+                uart_puts("The demo is still running\n");
+            }
+            return;
+        }
     }
 
-    if (!demo_start(mode)) uart_puts("The demo is still running\n");
+    for (i = 0; i < sizeof(demos) / sizeof(demos[0]); i++) {
+        uart_puts("demo ");
+        uart_puts(demos[i].name);
+        uart_puts(": ");
+        uart_puts(demos[i].help);
+        uart_puts("\n");
+    }
 }
 
 static char read_char() {
