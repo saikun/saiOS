@@ -1,5 +1,7 @@
 #include "shell.h"
 #include "console.h"
+#include "demo.h"
+#include "task.h"
 #include "timer.h"
 #include "uart.h"
 
@@ -15,6 +17,7 @@ struct command {
 };
 
 static void cmd_help(int argc, char **argv);
+static void cmd_demo(int argc, char **argv);
 
 static void cmd_echo(int argc, char **argv) {
     int i;
@@ -27,7 +30,7 @@ static void cmd_echo(int argc, char **argv) {
 }
 
 static void cmd_uptime(int argc, char **argv) {
-    print_dec(timer_ticks());   // main starts the timer at 1 tick per second
+    print_dec(timer_ticks() / TIMER_HZ);
     uart_puts(" seconds\n");
 }
 
@@ -41,6 +44,7 @@ static const struct command commands[] = {
     { "echo",   "Print the arguments",        cmd_echo },
     { "uptime", "Show seconds since startup", cmd_uptime },
     { "clear",  "Clear the screen",           cmd_clear },
+    { "demo",   "Run two tasks: demo coop, demo hog, demo preempt", cmd_demo },
 };
 
 #define COMMAND_COUNT (sizeof(commands) / sizeof(commands[0]))
@@ -64,10 +68,31 @@ static int str_equal(const char *a, const char *b) {
     return *a == *b;            // Equal only if both strings ended
 }
 
+static void cmd_demo(int argc, char **argv) {
+    enum demo_mode mode;
+
+    if (argc == 2 && str_equal(argv[1], "coop")) {
+        mode = DEMO_COOP;
+    } else if (argc == 2 && str_equal(argv[1], "hog")) {
+        mode = DEMO_HOG;
+    } else if (argc == 2 && str_equal(argv[1], "preempt")) {
+        mode = DEMO_PREEMPT;
+    } else {
+        uart_puts("demo coop:    A and B both yield after each letter\n");
+        uart_puts("demo hog:     B never yields\n");
+        uart_puts("demo preempt: nobody yields, the timer switches tasks\n");
+        return;
+    }
+
+    if (!demo_start(mode)) uart_puts("The demo is still running\n");
+}
+
 static char read_char() {
     char c;
 
-    while (!uart_try_getc(&c)); // The receive interrupt fills the buffer
+    // The receive interrupt fills the buffer. While it is empty, let the
+    // other tasks run.
+    while (!uart_try_getc(&c)) task_yield();
     return c;
 }
 

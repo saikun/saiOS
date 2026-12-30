@@ -18,12 +18,17 @@ static unsigned int interval;
 static volatile unsigned int ticks;
 
 static void timer_irq_handler() {
-    TIMER_CS = CS_M1;           // Writing 1 clears the match flag
+    // The interrupt only fires when the counter is exactly equal to C1. If we
+    // are so late that the new target has already passed, it would not fire
+    // until the counter wraps around (71 minutes), so go on to the next one.
+    do {
+        TIMER_CS = CS_M1;       // Writing 1 clears the match flag
 
-    // Add to the previous target, not to the current time, so that the
-    // interrupt handling delay does not accumulate. Overflow is harmless.
-    TIMER_C1 += interval;
-    ticks++;
+        // Add to the previous target, not to the current time, so that the
+        // interrupt handling delay does not accumulate. Overflow is harmless.
+        TIMER_C1 += interval;
+        ticks++;
+    } while ((int)(TIMER_CLO - TIMER_C1) >= 0);
 }
 
 void timer_init(unsigned int interval_us) {

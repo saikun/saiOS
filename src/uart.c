@@ -52,9 +52,17 @@ void uart_init() {
 }
 
 void uart_putc(char c) {
-    // Wait until transmit buffer is empty (FR bit 5 is TXFF: Transmit FIFO Full)
-    while (UART_FR & (1 << 5));
-    UART_DR = (unsigned int)c;
+    // Wait until there is room (FR bit 5 is TXFF: Transmit FIFO Full).
+    // The check and the write must not be separated by a task switch: another
+    // task could fill the last place, and our character would be lost.
+    while (1) {
+        unsigned int state = irq_save();
+        int room = !(UART_FR & (1 << 5));
+
+        if (room) UART_DR = (unsigned int)c;
+        irq_restore(state);     // Interrupts can run between attempts
+        if (room) return;
+    }
 }
 
 int uart_try_getc(char *c) {

@@ -18,7 +18,7 @@ void main(unsigned int boot_mode) {
     print_hex(cpsr & 0x1F);
     uart_puts("\n");
 
-    timer_init(1000000);        // One interrupt per second
+    timer_init(1000000 / TIMER_HZ);
     irq_enable_cpu();
 
     uart_puts("Welcome to saiOS! Type help for commands.\n");

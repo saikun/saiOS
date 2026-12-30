@@ -1,6 +1,8 @@
 #include "irq.h"
 #include "intc.h"
 #include "console.h"
+#include "platform.h"
+#include "task.h"
 
 // Machine-independent interrupt handling. Hardware is reached via intc.h.
 
@@ -25,12 +27,26 @@ void irq_enable_cpu() {
     __asm__ volatile("msr cpsr_c, %0" : : "r"(cpsr) : "memory");
 }
 
-// Called from irq_entry in vectors.s, with IRQs masked
-void irq_dispatch() {
+unsigned int irq_save() {
+    unsigned int cpsr;
+    __asm__ volatile("mrs %0, cpsr" : "=r"(cpsr));
+    __asm__ volatile("msr cpsr_c, %0" : : "r"(cpsr | (1u << 7)) : "memory");
+    return cpsr;
+}
+
+void irq_restore(unsigned int state) {
+    __asm__ volatile("msr cpsr_c, %0" : : "r"(state) : "memory");
+}
+
+// Called from irq_entry in vectors.s, with IRQs masked.
+// Returns 1 if the interrupted task must give up the CPU now.
+int irq_dispatch() {
     int irq = intc_pending();
     if (irq != INTC_NONE && handlers[irq]) {
         handlers[irq]();
+        if (irq == TIMER_IRQ) return task_tick();
     }
+    return 0;
 }
 
 // Called from vectors.s for exceptions we do not handle. Does not return.
