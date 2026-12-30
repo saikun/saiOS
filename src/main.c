@@ -1,12 +1,16 @@
 #include "uart.h"
 #include "console.h"
 #include "irq.h"
+#include "mmu.h"
+#include "page.h"
 #include "timer.h"
 #include "shell.h"
 
 void main(unsigned int boot_mode) {
     unsigned int cpsr;
 
+    page_init();
+    mmu_init();
     irq_init();
     uart_init(); // Initialize UART and its receive interrupt
 

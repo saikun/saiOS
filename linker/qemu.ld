@@ -11,4 +11,5 @@ SECTIONS
     . = ALIGN(4);
     __bss_end = .;
 }
+ASSERT(__bss_end <= 0x100000, "The kernel overlaps PAGE_POOL_START")
 

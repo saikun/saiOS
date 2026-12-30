@@ -1,6 +1,7 @@
 #include "shell.h"
 #include "console.h"
 #include "demo.h"
+#include "memdemo.h"
 #include "task.h"
 #include "timer.h"
 #include "uart.h"
@@ -38,6 +39,18 @@ static void cmd_clear(int argc, char **argv) {
     uart_puts("\x1b[2J\x1b[H"); // Terminal codes: erase screen, cursor to top
 }
 
+static void cmd_mem(int argc, char **argv) {
+    memdemo_pages();
+}
+
+static void cmd_mmu(int argc, char **argv) {
+    memdemo_map();
+}
+
+static void cmd_fault(int argc, char **argv) {
+    memdemo_fault();
+}
+
 // To add a command, write a function and add one line here
 static const struct command commands[] = {
     { "help",   "Show this list",             cmd_help },
@@ -45,6 +58,9 @@ static const struct command commands[] = {
     { "uptime", "Show seconds since startup", cmd_uptime },
     { "clear",  "Clear the screen",           cmd_clear },
     { "demo",   "Run two tasks. Type demo for the list", cmd_demo },
+    { "mem",    "Allocate and free 4 KB pages", cmd_mem },
+    { "mmu",    "Map one address to two pages in turn", cmd_mmu },
+    { "fault",  "Read an unmapped address (stops saiOS)", cmd_fault },
 };
 
 #define COMMAND_COUNT (sizeof(commands) / sizeof(commands[0]))

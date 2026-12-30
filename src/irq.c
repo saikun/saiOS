@@ -60,5 +60,20 @@ void exception_fatal(unsigned int type, unsigned int addr) {
     uart_puts(" at ");
     print_hex(addr);
     uart_puts("\n");
+
+    if (type == 4) {            // Data abort: the CPU recorded the details
+        unsigned int fault_addr, status;
+
+        __asm__ volatile("mrc p15, 0, %0, c6, c0, 0" : "=r"(fault_addr));
+        __asm__ volatile("mrc p15, 0, %0, c5, c0, 0" : "=r"(status));
+        status &= 0xF;
+        uart_puts("Accessed address: ");
+        print_hex(fault_addr);
+        uart_puts(", status: ");
+        print_hex(status);
+        // 5: empty L1 entry, 7: empty L2 entry
+        if (status == 5 || status == 7) uart_puts(" (not mapped)");
+        uart_puts("\n");
+    }
     while (1);
 }
