@@ -13,8 +13,9 @@ arm-none-eabi-gcc -c -mcpu=arm926ej-s -D TARGET_QEMU -fno-builtin -g src/console
 arm-none-eabi-gcc -c -mcpu=arm926ej-s -D TARGET_QEMU -fno-builtin -g src/intc_pl190.c -o build/qemu/intc_pl190.o
 arm-none-eabi-gcc -c -mcpu=arm926ej-s -D TARGET_QEMU -fno-builtin -g src/irq.c -o build/qemu/irq.o
 arm-none-eabi-gcc -c -mcpu=arm926ej-s -D TARGET_QEMU -fno-builtin -g src/timer_sp804.c -o build/qemu/timer_sp804.o
+arm-none-eabi-gcc -c -mcpu=arm926ej-s -D TARGET_QEMU -fno-builtin -g src/shell.c -o build/qemu/shell.o
 arm-none-eabi-gcc -c -mcpu=arm926ej-s -D TARGET_QEMU -fno-builtin -g src/main.c -o build/qemu/main.o
-arm-none-eabi-ld -T linker/qemu.ld build/qemu/boot.o build/qemu/vectors.o build/qemu/uart.o build/qemu/console.o build/qemu/intc_pl190.o build/qemu/irq.o build/qemu/timer_sp804.o build/qemu/main.o -o build/qemu/kernel.elf
+arm-none-eabi-ld -T linker/qemu.ld build/qemu/boot.o build/qemu/vectors.o build/qemu/uart.o build/qemu/console.o build/qemu/intc_pl190.o build/qemu/irq.o build/qemu/timer_sp804.o build/qemu/shell.o build/qemu/main.o -o build/qemu/kernel.elf
 arm-none-eabi-objcopy -O binary build/qemu/kernel.elf build/qemu/kernel.bin
 
 echo ====================================
@@ -29,8 +30,9 @@ arm-none-eabi-gcc -c -mcpu=cortex-a7 -D TARGET_RPI3 -fno-builtin -g src/console.
 arm-none-eabi-gcc -c -mcpu=cortex-a7 -D TARGET_RPI3 -fno-builtin -g src/intc_bcm2837.c -o build/rpi3/intc_bcm2837.o
 arm-none-eabi-gcc -c -mcpu=cortex-a7 -D TARGET_RPI3 -fno-builtin -g src/irq.c -o build/rpi3/irq.o
 arm-none-eabi-gcc -c -mcpu=cortex-a7 -D TARGET_RPI3 -fno-builtin -g src/timer_bcm2837.c -o build/rpi3/timer_bcm2837.o
+arm-none-eabi-gcc -c -mcpu=cortex-a7 -D TARGET_RPI3 -fno-builtin -g src/shell.c -o build/rpi3/shell.o
 arm-none-eabi-gcc -c -mcpu=cortex-a7 -D TARGET_RPI3 -fno-builtin -g src/main.c -o build/rpi3/main.o
-arm-none-eabi-ld -T linker/rpi3.ld build/rpi3/boot.o build/rpi3/vectors.o build/rpi3/uart.o build/rpi3/console.o build/rpi3/intc_bcm2837.o build/rpi3/irq.o build/rpi3/timer_bcm2837.o build/rpi3/main.o -o build/rpi3/kernel7.elf
+arm-none-eabi-ld -T linker/rpi3.ld build/rpi3/boot.o build/rpi3/vectors.o build/rpi3/uart.o build/rpi3/console.o build/rpi3/intc_bcm2837.o build/rpi3/irq.o build/rpi3/timer_bcm2837.o build/rpi3/shell.o build/rpi3/main.o -o build/rpi3/kernel7.elf
 arm-none-eabi-objcopy -O binary build/rpi3/kernel7.elf build/rpi3/kernel7.img
 
 echo.
